@@ -1,0 +1,837 @@
+/* ============ 主题变量（阶段4 手动切换；阶段8 加入液态玻璃 token） ============ */
+:root {
+  --radius: 14px;
+  --bleed: 12px; /* 卡片外留白：给 box-shadow 出血，也给阶段4 的缩放手柄留位置 */
+  --card-bg: rgba(243, 243, 243, 0.86);
+  --card-border: rgba(255, 255, 255, 0.55);
+  --text: #1b1b1f;
+  --muted: #6b7078;
+  --accent: #0067c0;
+  --btn-hover: rgba(0, 0, 0, 0.06);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
+  /* 阶段6：自定义背景图上的遮罩，保证文字可读（浅色底偏白） */
+  --scrim: rgba(243, 243, 243, 0.58);
+  /* 阶段8：液态玻璃（浅色）—— 半透明白 + 顶部镜面高光 + 细玻璃边 */
+  color-scheme: light;
+  --glass-bg: rgba(255, 255, 255, 0.52);
+  --glass-edge: rgba(255, 255, 255, 0.78);
+  --glass-hl: rgba(255, 255, 255, 0.9);
+  --glass-track: rgba(120, 130, 150, 0.14);
+  --glass-fill-1: #63b0f7;
+  --glass-fill-2: #2f7fd6;
+  --glass-overdue: #c42b1c;
+  --glass-overdue-bg: rgba(196, 43, 28, 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --card-bg: rgba(32, 32, 36, 0.86);
+    --card-border: rgba(255, 255, 255, 0.08);
+    --text: #f3f3f5;
+    --muted: #a7aab2;
+    --btn-hover: rgba(255, 255, 255, 0.08);
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+    --scrim: rgba(24, 24, 28, 0.68);
+    /* 阶段8：液态玻璃（深色）—— 淡白玻璃 + 微弱高光，修复深色下列表/时间标签发灰发脏 */
+    color-scheme: dark;
+    --glass-bg: rgba(255, 255, 255, 0.1);
+    --glass-edge: rgba(255, 255, 255, 0.16);
+    --glass-hl: rgba(255, 255, 255, 0.24);
+    --glass-track: rgba(255, 255, 255, 0.08);
+    --glass-fill-1: #7cbcff;
+    --glass-fill-2: #3f86d8;
+    --glass-overdue: #ff7b6e;
+    --glass-overdue-bg: rgba(255, 90, 76, 0.16);
+  }
+}
+
+/* 阶段4：手动主题。data-theme 属性写在媒体查询之后，优先级更高；
+   theme=auto 时属性被移除，回到跟随系统 */
+:root[data-theme="light"] {
+  --card-bg: rgba(243, 243, 243, 0.86);
+  --card-border: rgba(255, 255, 255, 0.55);
+  --text: #1b1b1f;
+  --muted: #6b7078;
+  --btn-hover: rgba(0, 0, 0, 0.06);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --scrim: rgba(243, 243, 243, 0.58);
+  color-scheme: light;
+  --glass-bg: rgba(255, 255, 255, 0.52);
+  --glass-edge: rgba(255, 255, 255, 0.78);
+  --glass-hl: rgba(255, 255, 255, 0.9);
+  --glass-track: rgba(120, 130, 150, 0.14);
+  --glass-fill-1: #63b0f7;
+  --glass-fill-2: #2f7fd6;
+  --glass-overdue: #c42b1c;
+  --glass-overdue-bg: rgba(196, 43, 28, 0.12);
+}
+
+:root[data-theme="dark"] {
+  --card-bg: rgba(32, 32, 36, 0.86);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --text: #f3f3f5;
+  --muted: #a7aab2;
+  --btn-hover: rgba(255, 255, 255, 0.08);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --scrim: rgba(24, 24, 28, 0.68);
+  color-scheme: dark;
+  --glass-bg: rgba(255, 255, 255, 0.1);
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-hl: rgba(255, 255, 255, 0.24);
+  --glass-track: rgba(255, 255, 255, 0.08);
+  --glass-fill-1: #7cbcff;
+  --glass-fill-2: #3f86d8;
+  --glass-overdue: #ff7b6e;
+  --glass-overdue-bg: rgba(255, 90, 76, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent; /* 透明窗口的关键：页面底色必须全透明 */
+  overflow: hidden;
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  height: 100%;
+  padding: var(--bleed);
+}
+
+/* ============ 卡片主体（iOS 小组件质感：大圆角 + 半透明；阶段7 去掉投影，更轻盈） ============ */
+.card {
+  height: 100%;
+  position: relative; /* 右下角缩放手柄的定位基准 */
+  display: flex;
+  flex-direction: column;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  /* 阶段7：按用户要求去掉四周阴影（原来 0 10px 30px 一圈太显重） */
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* 顶部栏：整块是拖拽区（无边框窗口的移动把手） */
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+/* 交互控件必须 no-drag，否则会被拖拽区吞掉鼠标事件 */
+.icon-btn {
+  -webkit-app-region: no-drag;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.icon-btn:hover {
+  background: var(--btn-hover);
+  color: var(--text);
+}
+
+.card-body {
+  flex: 1;
+  padding: 4px 14px 14px;
+  overflow-y: auto;
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  padding: 40px 0;
+}
+
+/* ============ 阶段2：输入框 + 待办列表 ============ */
+.todo-input-row {
+  display: flex;
+  gap: 8px;
+  padding: 4px 14px 10px;
+}
+
+.todo-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--btn-hover);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+/* 阶段7：期限下拉（与输入框同高，Fluent 小尺寸） */
+.due-select {
+  width: 78px;
+  flex: 0 0 78px;
+  height: 34px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--btn-hover);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.12s ease;
+}
+
+.due-select:focus {
+  border-color: var(--accent);
+}
+
+/* 阶段8修复：下拉选项显式配色（双保险，避免浅色弹层上出现浅色字） */
+.due-select option {
+  background-color: #ffffff;
+  color: #1b1b1f;
+}
+
+@media (prefers-color-scheme: dark) {
+  .due-select option {
+    background-color: #2b2b31;
+    color: #f3f3f5;
+  }
+}
+
+:root[data-theme="light"] .due-select option {
+  background-color: #ffffff;
+  color: #1b1b1f;
+}
+
+:root[data-theme="dark"] .due-select option {
+  background-color: #2b2b31;
+  color: #f3f3f5;
+}
+
+.todo-input::placeholder {
+  color: var(--muted);
+}
+
+.todo-input:focus {
+  border-color: var(--accent);
+  background: transparent;
+}
+
+.todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  transition: background 0.12s ease, box-shadow 0.12s ease;
+}
+
+/* 阶段8：悬浮态改液态玻璃胶囊（替代原来的平涂灰底） */
+.todo-item:hover {
+  background: var(--glass-bg);
+  box-shadow: inset 0 1px 0 var(--glass-hl), inset 0 0 0 0.5px var(--glass-edge);
+}
+
+/* Win11 风格复选框：小圆角方框，选中后填充 accent 色 + 白色对勾 */
+.check {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.12s ease;
+}
+
+.todo-item.done .check {
+  background: var(--accent);
+}
+
+.todo-text {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+/* 阶段7：剩余时间标签（贴文本右侧的小 pill）；阶段8 液态玻璃胶囊 */
+.due-tag {
+  flex: 0 0 auto;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text);
+  opacity: 0.82;
+  background: var(--glass-bg);
+  border-radius: 999px;
+  padding: 1px 8px;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  /* 玻璃质感：顶部镜面高光 + 底部微暗边 + 0.5px 玻璃边 */
+  box-shadow: inset 0 1px 0 var(--glass-hl), inset 0 -1px 1px rgba(0, 0, 0, 0.08),
+    inset 0 0 0 0.5px var(--glass-edge);
+}
+
+.due-tag.overdue {
+  color: var(--glass-overdue);
+  background: var(--glass-overdue-bg);
+  opacity: 1;
+}
+
+/* 已完成的项不再关心期限 */
+.todo-item.done .due-tag {
+  display: none;
+}
+
+/* 完成状态：变灰 + 删除线，区别明显 */
+.todo-item.done .todo-text {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* 删除按钮平时隐藏，hover 该行才出现（规格里"删除按钮悬停显示"） */
+.del-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.todo-item:hover .del-btn,
+.del-btn:focus-visible {
+  opacity: 1;
+}
+
+/* 底部统计条 */
+.card-footer {
+  padding: 6px 14px 10px;
+  border-top: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 6px;
+  flex-wrap: wrap;
+}
+
+.count {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.3px;
+}
+
+/* ============ 阶段4：头部操作按钮 + 缩放手柄 ============ */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.theme-btn {
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* 置顶开关：未激活 = 空心点，激活 = accent 色实心点 */
+.pin-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  display: block;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.pin-btn.on .pin-dot {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* 右下角缩放手柄：三条斜线暗示可拖，mousedown 时调 startResize */
+.resize-handle {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  -webkit-app-region: no-drag;
+  background: linear-gradient(
+    135deg,
+    transparent 0 40%,
+    var(--muted) 40% 48%,
+    transparent 48% 64%,
+    var(--muted) 64% 72%,
+    transparent 72%
+  );
+  opacity: 0.45;
+  transition: opacity 0.12s ease;
+}
+
+.resize-handle:hover {
+  opacity: 0.9;
+}
+
+/* ============ 阶段6：自定义背景（用户图 + 主题 scrim 遮罩保可读性） ============ */
+/* --bg-img 由 App.tsx 内联设置；scrim 双层叠图让深浅色主题下文字都清晰 */
+.card.has-bg {
+  background-color: transparent; /* 用户图自己打底，避免半透明主题色叠出双层 */
+  background-image: linear-gradient(var(--scrim), var(--scrim)), var(--bg-img);
+  background-size: cover, cover;
+  background-position: center;
+}
+
+/* ============ 阶段6：悬浮球（窗口 64x64，球 48px 居中，四周留阴影） ============ */
+.ball {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  /* 阶段7：悬浮球同样不留投影 */
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ball:active {
+  cursor: grabbing;
+}
+
+.ball img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none; /* 拖拽事件统一落在 .ball 上 */
+}
+
+.ball-fallback {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+
+/* ============ 阶段6：设置中心（卡片内切换视图） ============ */
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.set-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.set-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.set-hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* 语言分段按钮 */
+.set-opt {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--btn-hover);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.set-opt:hover {
+  border-color: var(--card-border);
+}
+
+.set-opt.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Fluent 风格小按钮 */
+.set-btn {
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--card-border);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.set-btn:hover {
+  background: var(--btn-hover);
+}
+
+.set-btn.danger {
+  color: var(--accent);
+}
+
+/* 图标缩略图（悬浮球/托盘共用图） */
+.set-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  background: var(--btn-hover);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+}
+
+.set-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ============ 阶段8：iOS 液态玻璃进度条（完成度，卡片输入行下方） ============ */
+.progress {
+  position: relative;
+  height: 8px;
+  margin: 0 14px 10px;
+  border-radius: 999px;
+  background: var(--glass-track);
+  overflow: hidden;
+  /* 玻璃轨道：内阴影压出浅槽 + 上沿高光 + 0.5px 玻璃边 */
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 -0.5px 0 var(--glass-hl),
+    inset 0 0 0 0.5px var(--glass-edge);
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  /* 液态玻璃：上层白色镜面高光带 + 蓝色渐变主体 + 外发光 */
+  background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.68) 0%,
+      rgba(255, 255, 255, 0.2) 45%,
+      rgba(255, 255, 255, 0) 60%
+    ),
+    linear-gradient(90deg, var(--glass-fill-1), var(--glass-fill-2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 8px rgba(99, 176, 247, 0.45);
+  transition: width 0.35s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+/* ============ 阶段9：边缘热区缩放（把可拉伸范围扩到窗口边界内 ~17px） ============ */
+/* 覆盖层铺满窗口但不吃事件；8 个子热区接管鼠标 → 光标变成对应方向的可拉箭头 */
+.rz-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.rz {
+  position: absolute;
+  pointer-events: auto;
+  -webkit-app-region: no-drag; /* 顶部热区盖在拖拽栏上，必须声明可交互 */
+  user-select: none;
+}
+
+/* 四边：12px 窗口出血 + 进入卡片内部 5px = 17px 厚，够宽容 */
+.rz-n { top: 0; left: 18px; right: 18px; height: 17px; cursor: ns-resize; }
+.rz-s { bottom: 0; left: 18px; right: 18px; height: 17px; cursor: ns-resize; }
+.rz-w { left: 0; top: 18px; bottom: 18px; width: 17px; cursor: ew-resize; }
+.rz-e { right: 0; top: 18px; bottom: 18px; width: 17px; cursor: ew-resize; }
+
+/* 四角 18x18 方块（对角光标） */
+.rz-nw { top: 0; left: 0; width: 18px; height: 18px; cursor: nwse-resize; }
+.rz-se { bottom: 0; right: 0; width: 18px; height: 18px; cursor: nwse-resize; }
+.rz-ne { top: 0; right: 0; width: 18px; height: 18px; cursor: nesw-resize; }
+.rz-sw { bottom: 0; left: 0; width: 18px; height: 18px; cursor: nesw-resize; }
+
+/* 进入热区给一条很淡的玻璃高光：明确提示"这块能拉"（同时光标形状也会变） */
+.rz:hover {
+  background: rgba(110, 165, 255, 0.16);
+}
+
+/* ============ 阶段10：全选 / 批量完成 / 批量删除 ============ */
+/* 页脚右侧按钮组 */
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+/* 迷你玻璃胶囊按钮（全选 / 完成 / 删除 / 取消） */
+.mini-btn {
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--glass-bg);
+  border: none;
+  border-radius: 999px;
+  padding: 2px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 var(--glass-hl), inset 0 0 0 0.5px var(--glass-edge);
+  transition: background 0.12s ease, opacity 0.12s ease, transform 0.08s ease;
+}
+
+.mini-btn:hover {
+  background: var(--btn-hover);
+}
+
+.mini-btn:active {
+  transform: scale(0.96);
+}
+
+.mini-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+
+/* 主操作（完成）：accent 蓝玻璃 */
+.mini-btn.primary {
+  color: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%),
+    var(--accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 6px rgba(0, 103, 192, 0.35);
+}
+
+.mini-btn.primary:disabled {
+  background: var(--glass-bg);
+  color: var(--text);
+  box-shadow: inset 0 1px 0 var(--glass-hl), inset 0 0 0 0.5px var(--glass-edge);
+}
+
+/* 危险操作（删除）：红字玻璃 */
+.mini-btn.danger {
+  color: var(--glass-overdue);
+}
+
+.mini-btn.danger:disabled {
+  color: var(--text);
+}
+
+/* 选择模式：整行可点，选中行亮玻璃底 */
+.todo-item.sel-mode {
+  cursor: pointer;
+}
+
+.todo-item.sel-mode.selected {
+  background: var(--glass-bg);
+  box-shadow: inset 0 1px 0 var(--glass-hl), inset 0 0 0 0.5px var(--glass-edge);
+}
+
+/* 选择模式下 check 显示的是"选中"状态：清空 done 态填充 */
+.todo-item.sel-mode .check {
+  background: transparent;
+}
+
+.todo-item.sel-mode.selected .check {
+  background: var(--accent);
+}
+
+/* ============ 阶段11：优先级 / 双击编辑 / 勾选动效 / 已完成折叠区 ============ */
+/* 优先级玻璃竖条（iOS 系统色：红/橙/蓝） */
+.prio-bar {
+  flex: 0 0 3px;
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor, inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.prio-bar.high {
+  color: #ff453a;
+}
+
+.prio-bar.medium {
+  color: #ff9f0a;
+}
+
+.prio-bar.low {
+  color: #0a84ff;
+}
+
+/* 优先级旗帜按钮：hover 该行才出现（同删除按钮） */
+.prio-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.todo-item:hover .prio-btn,
+.prio-btn:focus-visible {
+  opacity: 1;
+}
+
+/* 双击编辑输入框 */
+.todo-edit {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--glass-bg);
+  border: none;
+  border-radius: 6px;
+  padding: 1px 6px;
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--accent), inset 0 1px 0 var(--glass-hl);
+}
+
+/* 勾选动效：对勾弹入 + 方框轻弹一下；文字变灰有过渡 */
+@keyframes checkPop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes boxPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.check svg {
+  animation: checkPop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.todo-item.done .check {
+  animation: boxPop 0.3s ease;
+}
+
+.todo-text {
+  transition: color 0.25s ease;
+}
+
+/* 已完成折叠区 */
+.done-section {
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--card-border);
+}
+
+.done-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px 2px;
+}
+
+.done-toggle {
+  font: inherit;
+  font-size: 11px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: 0.3px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.done-toggle:hover {
+  background: var(--btn-hover);
+  color: var(--text);
+}
+
+.done-toggle .chev {
+  font-size: 9px;
+  width: 7px;
+  display: inline-block;
+}

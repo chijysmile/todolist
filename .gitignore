@@ -1,0 +1,14 @@
+node_modules/
+out/
+dist/
+*.log
+*.tsbuildinfo
+.DS_Store
+nul
+
+# tools/ 下只保留脚本源码，忽略调试/解包产物
+tools/*
+!tools/7za-shim.cs
+!tools/make_icon.py
+!tools/make_icon_from_image.py
+!tools/mirror-proxy.py
